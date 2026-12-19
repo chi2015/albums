@@ -34,7 +34,7 @@ const save = (album, pass, cover) => {
 	req.field('month', album.month);
 	req.field('artist', album.artist);
 	req.field('title', album.title);
-	req.field('itunes_link', '');
+	req.field('itunes_link', album.itunesLink);
 	req.field('copyright', album.copyright);
 	req.field('pass', pass);
 	if (cover) req.attach('cover', cover, 'cover');

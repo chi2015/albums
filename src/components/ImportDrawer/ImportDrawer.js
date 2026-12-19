@@ -191,7 +191,7 @@ const ImportDrawer = ({ open, onClose, onImported }) => {
 					<Section>
 						<SectionTitle>CSV file</SectionTitle>
 						<Hint>Columns, in this order: <Columns>{CSV_COLUMNS.join(', ')}</Columns></Hint>
-						<Hint>A header row is optional. Cover link and copyright can be empty.</Hint>
+						<Hint>A header row is optional. Cover link, copyright and itunes_link can be empty.</Hint>
 						<FileRow>
 							<Button
 								kind="secondary"

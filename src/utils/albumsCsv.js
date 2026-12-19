@@ -1,7 +1,7 @@
 import { MONTHS, pad2 } from "./months";
 
-// Column order is fixed: artist, title, year, month, cover link, copyright.
-export const CSV_COLUMNS = ['artist', 'title', 'year', 'month', 'cover link', 'copyright'];
+// Column order is fixed: artist, title, year, month, cover link, copyright, itunes_link.
+export const CSV_COLUMNS = ['artist', 'title', 'year', 'month', 'cover link', 'copyright', 'itunes_link'];
 
 // Excel exports with ";" in locales where "," is the decimal separator.
 const DELIMITERS = [',', ';', '\t'];
@@ -59,7 +59,7 @@ const parseMonth = (value) => {
 };
 
 const toRow = ({ line, cells }) => {
-	const [artist = '', title = '', year = '', month = '', coverUrl = '', copyright = ''] = cells;
+	const [artist = '', title = '', year = '', month = '', coverUrl = '', copyright = '', itunesLink = ''] = cells;
 	const parsedMonth = parseMonth(month);
 	const problems = [];
 	if (cells.slice(CSV_COLUMNS.length).some(Boolean)) {
@@ -70,10 +70,11 @@ const toRow = ({ line, cells }) => {
 		if (!/^\d{4}$/.test(year)) problems.push('Year must be 4 digits');
 		if (!parsedMonth) problems.push('Month must be 1–12 or a month name');
 		if (coverUrl && !/^https?:\/\//i.test(coverUrl)) problems.push('Cover link must start with http(s)://');
+		if (itunesLink && !/^https?:\/\//i.test(itunesLink)) problems.push('iTunes link must start with http(s)://');
 	}
 	return {
 		line,
-		album: { artist, title, year, month: parsedMonth || month, coverUrl, copyright },
+		album: { artist, title, year, month: parsedMonth || month, coverUrl, copyright, itunesLink },
 		error: problems.join('. ')
 	};
 };

@@ -1,15 +1,21 @@
 import { parseAlbumsCsv } from "./albumsCsv";
 
 const URL = 'https://example.com/a.jpg';
+const ITUNES = 'https://music.apple.com/album/1';
 
-it('maps the six columns', () => {
-	const { rows, error } = parseAlbumsCsv(`Talk Talk,Spirit of Eden,1988,9,${URL},(P) 1988 EMI`);
+it('maps the seven columns', () => {
+	const { rows, error } = parseAlbumsCsv(`Talk Talk,Spirit of Eden,1988,9,${URL},(P) 1988 EMI,${ITUNES}`);
 	expect(error).toBe('');
 	expect(rows).toEqual([{
 		line: 1,
-		album: { artist: 'Talk Talk', title: 'Spirit of Eden', year: '1988', month: '09', coverUrl: URL, copyright: '(P) 1988 EMI' },
+		album: { artist: 'Talk Talk', title: 'Spirit of Eden', year: '1988', month: '09', coverUrl: URL, copyright: '(P) 1988 EMI', itunesLink: ITUNES },
 		error: ''
 	}]);
+});
+
+it('accepts files without the itunes_link column', () => {
+	const { rows } = parseAlbumsCsv(`A,T,2001,1,${URL},c`);
+	expect(rows[0]).toMatchObject({ error: '', album: { copyright: 'c', itunesLink: '' } });
 });
 
 it('skips a BOM, the header and blank lines, and keeps real line numbers', () => {
@@ -35,7 +41,8 @@ it.each([
 	['A,T,2001,13,,', /Month/],
 	['A,T,2001,00,,', /Month/],
 	['A,T,2001,1,cover.jpg,', /Cover link/],
-	['A,T,2001,1,,c,extra', /Too many columns/]
+	['A,T,2001,1,,c,music', /iTunes link/],
+	[`A,T,2001,1,,c,${ITUNES},extra`, /Too many columns/]
 ])('reports a problem in %s', (line, message) => {
 	expect(parseAlbumsCsv(line).rows[0].error).toMatch(message);
 });
