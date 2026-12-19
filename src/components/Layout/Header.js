@@ -3,7 +3,7 @@ import glamorous from "glamorous";
 import { colors, type, breakpoints } from "../../styles/tokens";
 import { MonthYearField } from "../DatePicker/DatePicker";
 import Button from "../common/Button";
-import { PlusIcon } from "../common/Icon";
+import { PlusIcon, UploadIcon } from "../common/Icon";
 
 const Bar = glamorous.header({
 	display: 'flex',
@@ -40,7 +40,7 @@ const Actions = glamorous.div({
 	flexWrap: 'wrap'
 });
 
-const Header = ({ year, month, changeDate, onAdd }) => (
+const Header = ({ year, month, changeDate, onAdd, onImport }) => (
 	<Bar>
 		<TitleBlock>
 			<Title>Albums Calendar Catalog</Title>
@@ -56,6 +56,9 @@ const Header = ({ year, month, changeDate, onAdd }) => (
 				allowAllTime
 				placeholder="Any time"
 			/>
+			<Button kind="secondary" leadingIcon={<UploadIcon size={16} />} onClick={onImport}>
+				Import CSV
+			</Button>
 			<Button kind="primary" leadingIcon={<PlusIcon size={16} />} onClick={onAdd}>
 				Add album
 			</Button>

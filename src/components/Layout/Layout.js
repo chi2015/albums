@@ -10,6 +10,7 @@ import request from "../../request";
 import Header from "./Header";
 import Content from "./Content";
 import AlbumDrawer from "../AlbumDrawer/AlbumDrawer";
+import ImportDrawer from "../ImportDrawer/ImportDrawer";
 import Button from "../common/Button";
 
 const Page = glamorous.div({
@@ -51,6 +52,7 @@ const Layout = () => {
 	const [month, setMonth] = useState(pad2(d.getMonth() + 1));
 	const [loading, setLoading] = useState(true);
 	const [drawerOpen, setDrawerOpen] = useState(false);
+	const [importOpen, setImportOpen] = useState(false);
 	const [mode, setMode] = useState('add');
 	const [albums, setAlbums] = useState([]);
 	const [album, setAlbum] = useState(null);
@@ -62,7 +64,10 @@ const Layout = () => {
 
 	useEffect(() => {
 		if (!loading) return;
+		// Set once the date changes mid-request, so a late response can't replace the newer list.
+		let stale = false;
 		request({ action: 'list', year, month }).then(data => {
+			if (stale) return;
 			if (data && data.ok && Array.isArray(data.albums)) {
 				setAlbums(data.albums);
 			} else {
@@ -71,10 +76,12 @@ const Layout = () => {
 				setErrorOpen(true);
 			}
 		}).catch(() => {
+			if (stale) return;
 			setAlbums([]);
 			setErrorText('Error loading albums');
 			setErrorOpen(true);
-		}).finally(() => setLoading(false));
+		}).finally(() => { if (!stale) setLoading(false); });
+		return () => { stale = true; };
 	}, [loading, year, month]);
 
 	useEffect(() => { setLoading(true); }, [year, month]);
@@ -99,15 +106,13 @@ const Layout = () => {
 		setSelectedId(null);
 	};
 
-	const onSaved = (response) => {
-		setDrawerOpen(false);
-		setSelectedId(null);
-		// If the server echoed back a year/month (add and edit do), jump the filter to
-		// that date so the just-saved album is visible. The year/month effect will then
-		// trigger the reload, so we don't also flip `loading` here in that branch.
-		if (response && response.year && response.month) {
-			const nextYear = String(response.year);
-			const nextMonth = pad2(response.month);
+	// Reload the list. If a year/month is given, jump the filter to that date so the
+	// just-saved albums are visible. The year/month effect will then trigger the reload,
+	// so we don't also flip `loading` here in that branch.
+	const reload = (date) => {
+		if (date && date.year && date.month) {
+			const nextYear = String(date.year);
+			const nextMonth = pad2(date.month);
 			if (nextYear !== year || nextMonth !== month) {
 				setYear(nextYear);
 				setMonth(nextMonth);
@@ -115,6 +120,12 @@ const Layout = () => {
 			}
 		}
 		setLoading(true);
+	};
+
+	// The server echoes back a year/month for add and edit, but not for delete.
+	const onSaved = (response) => {
+		closeDrawer();
+		reload(response);
 	};
 
 	const onDrawerError = (msg) => {
@@ -129,6 +140,7 @@ const Layout = () => {
 				month={month}
 				changeDate={changeDate}
 				onAdd={openAdd}
+				onImport={() => setImportOpen(true)}
 			/>
 			<Content
 				loading={loading}
@@ -148,6 +160,12 @@ const Layout = () => {
 				onClose={closeDrawer}
 				onSaved={onSaved}
 				onError={onDrawerError}
+			/>
+
+			<ImportDrawer
+				open={importOpen}
+				onClose={() => setImportOpen(false)}
+				onImported={reload}
 			/>
 
 			<Modal

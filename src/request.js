@@ -3,7 +3,7 @@ import { serverUrl } from './config';
 const paramsToBodyStr = (params) => {
     let arr = [];
     Object.keys(params).forEach((key) => {
-        arr.push(`${key}=${params[key]}`);
+        arr.push(`${encodeURIComponent(key)}=${encodeURIComponent(params[key])}`);
     });
     return arr.join('&');
 }
