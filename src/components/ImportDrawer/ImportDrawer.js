@@ -36,7 +36,6 @@ const Item = glamorous.li({
 	':last-child': { borderBottom: 0 }
 });
 
-const Line = glamorous.span({ ...type.mono, color: colors.inkSubtle, minWidth: 28 });
 const ItemMain = glamorous.div({ flex: '1 1 auto', minWidth: 0, overflowWrap: 'anywhere' });
 const ItemMeta = glamorous.div({ color: colors.inkMuted });
 const ItemStatus = glamorous.span({ flexShrink: 0 });
@@ -139,7 +138,11 @@ const ImportDrawer = ({ open, onClose, onImported }) => {
 		for (const row of rows.filter(isPending)) {
 			if (stopRef.current) break;
 			updateRow(row.line, { status: 'importing', message: '' });
-			const result = await importAlbum(row.album, { pass, allowMissingCover });
+			const result = await importAlbum(row.album, {
+				pass,
+				allowMissingCover,
+				onStep: (message) => updateRow(row.line, { message })
+			});
 			if (result.status === 'wrongPassword') {
 				updateRow(row.line, { status: 'ready', message: '' });
 				setPassError(result.message);
@@ -222,7 +225,7 @@ const ImportDrawer = ({ open, onClose, onImported }) => {
 										onChange={e => setAllowMissingCover(e.target.checked)}
 										disabled={running}
 									/>
-									Add the album without a cover if its cover can't be downloaded
+									Add the album without a cover if its cover can't be downloaded or saved
 								</CheckLabel>
 								<TextField
 									name="import_pass"
@@ -242,7 +245,6 @@ const ImportDrawer = ({ open, onClose, onImported }) => {
 								<List>
 									{rows.map(({ line, album, status, message }) => (
 										<Item key={line}>
-											<Line title={`Line ${line} of the file`}>{line}</Line>
 											<ItemMain>
 												<div>{album.artist || '?'} — {album.title || '?'}</div>
 												<ItemMeta>
@@ -250,7 +252,7 @@ const ImportDrawer = ({ open, onClose, onImported }) => {
 													{!album.coverUrl && ', no cover link'}
 												</ItemMeta>
 												{message && (
-													<div style={{ color: status === 'done' ? colors.inkMuted : colors.danger }}>{message}</div>
+													<div style={{ color: status === 'done' || status === 'importing' ? colors.inkMuted : colors.danger }}>{message}</div>
 												)}
 											</ItemMain>
 											<ItemStatus style={{ color: STATUS[status].color }}>{STATUS[status].label}</ItemStatus>
