@@ -37,7 +37,7 @@ glamorous 4 forwards DOM refs through `innerRef`, not `ref`. `TextField` and `Ic
 - [src/utils/albumsCsv.js](src/utils/albumsCsv.js) parses and validates. Columns are positional: artist, title, year, month, cover link, copyright, itunes_link (the last three are optional). The header row is optional, and the delimiter (`,`, `;` or tab) is detected.
 - [src/utils/importAlbum.js](src/utils/importAlbum.js) adds one album. The browser downloads the cover and uploads it like a hand-picked file, so the cover's host must allow CORS.
 - Albums are sent one at a time, because each request opens its own database and FTP connections on the server.
-- The server stores the cover over FTP before adding the album, and gives up after 25 s with `Error uploading file: …`. The client waits 60 s, so it must stay the longer of the two.
+- The server stores the cover before adding the album: first through cPanel's HTTPS API, then over FTP. If both fail, it answers `Error uploading file: …` within about 40 s and adds nothing. The client waits 60 s and must stay the longer of the two.
 - A request with no usable answer is marked `unknown` and is not offered for retry, since the album may have been added. The server has no duplicate check.
 
 ## Backend

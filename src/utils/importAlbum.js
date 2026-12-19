@@ -2,7 +2,7 @@ import superagent from "superagent";
 import { serverUrlNew } from "../config";
 
 const COVER_TIMEOUT_MS = 20000;
-// Longer than the server's own 25 s limit for storing a cover, so its answer arrives first.
+// Longer than the server's own 40 s limit for storing a cover, so its answer arrives first.
 const SAVE_TIMEOUT_MS = 60000;
 // Vercel rejects request bodies over 4.5 MB; leave room for the other fields.
 const MAX_COVER_BYTES = 4.4 * 1024 * 1024;
