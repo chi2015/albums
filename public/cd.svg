@@ -1,10 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <circle cx="32" cy="32" r="30" fill="#1a1611"/>
-  <circle cx="32" cy="32" r="26" fill="none" stroke="#3d342a" stroke-width="0.5"/>
-  <circle cx="32" cy="32" r="22" fill="none" stroke="#3d342a" stroke-width="0.5"/>
-  <circle cx="32" cy="32" r="18" fill="none" stroke="#3d342a" stroke-width="0.5"/>
-  <path d="M 18 22 A 18 18 0 0 1 38 14" fill="none" stroke="#75695a" stroke-width="0.6" stroke-linecap="round"/>
-  <circle cx="32" cy="32" r="12" fill="#0e166e"/>
-  <circle cx="32" cy="32" r="12" fill="none" stroke="#f6f1e6" stroke-width="0.4"/>
-  <circle cx="32" cy="32" r="2" fill="#f6f1e6"/>
+  <!-- Drawn for 16px tabs, where 1px is 4 units: keep details few and thick. -->
+  <circle cx="32" cy="32" r="30" fill="#1a1611" stroke="#75695a" stroke-width="2"/>
+  <!-- light reflection -->
+  <path d="M32 32L46.5 6.9A29 29 0 0 1 57.1 17.5ZM32 32L17.5 57.1A29 29 0 0 1 6.9 46.5Z" fill="#a89c8a"/>
+  <!-- grooves -->
+  <circle cx="32" cy="32" r="24.5" fill="none" stroke="#574b3e" stroke-width="1.5"/>
+  <circle cx="32" cy="32" r="19" fill="none" stroke="#574b3e" stroke-width="1.5"/>
+  <!-- label and spindle hole -->
+  <circle cx="32" cy="32" r="13" fill="#2733a0"/>
+  <circle cx="32" cy="32" r="3.5" fill="#f6f1e6"/>
 </svg>
