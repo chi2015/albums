@@ -34,26 +34,24 @@ glamorous 4 forwards DOM refs through `innerRef`, not `ref`. `TextField` and `Ic
 
 ### CSV import
 
-- [src/utils/albumsCsv.js](src/utils/albumsCsv.js) parses and validates. Columns are positional: artist, title, year, month, cover link, copyright, itunes_link (the last three are optional). The header row is optional, and the delimiter (`,`, `;` or tab) is detected.
-- [src/utils/importAlbum.js](src/utils/importAlbum.js) adds one album. The browser downloads the cover and uploads it like a hand-picked file, so the cover's host must allow CORS.
-- Albums are sent one at a time, because each request opens its own database and FTP connections on the server.
-- The server stores the cover before adding the album: first through cPanel's HTTPS API, then over FTP. If both fail, it answers `Error uploading file: …` within about 40 s and adds nothing. The client waits 60 s and must stay the longer of the two.
+- [src/utils/albumsCsv.js](src/utils/albumsCsv.js) parses and validates. Columns are positional: artist, title, year, month, copyright, itunes_link (the last two are optional). A cover column from the old format is ignored if the header names it. The header row is optional, and the delimiter (`,`, `;` or tab) is detected.
+- [src/utils/importAlbum.js](src/utils/importAlbum.js) adds one album.
+- Albums are sent one at a time, because each request opens its own database connection on the server.
 - A request with no usable answer is marked `unknown` and is not offered for retry, since the album may have been added. The server has no duplicate check.
 
 ## Backend
 
-The API is not in this repo. It is the Express app in the separate `chi-versel` repo (`index.js`), deployed to https://chi247.vercel.app. It stores albums in MySQL and covers on the host behind `https://chi247.me/albums-covers/`. URLs are set in [src/config.js](src/config.js):
+The API is not in this repo. It is the Express app in the separate `chi-versel` repo (`index.js`), deployed to https://chi247.vercel.app. It stores albums in MySQL. URLs are set in [src/config.js](src/config.js):
 
 - `serverUrl` (`/api/albums`) — `list` and `delete`. Called through [src/request.js](src/request.js), which posts `application/x-www-form-urlencoded`.
-- `serverUrlNew` (`/api/albums-new`) — `add` and `edit`. Called with **superagent** as `multipart/form-data` so a cover file can be attached.
-- `imgUrl` — prefix for the `cover` filename returned by the API.
+- `serverUrlNew` (`/api/albums-new`) — `add` and `edit`. Called with **superagent** as `multipart/form-data`, which is what the endpoint parses.
 
 Contract details:
 
 - The `action` field selects the operation. Success is `{ ok: true, ... }`. Failures the API handles itself are `{ error }` with HTTP 200, so check the body and not just the status.
 - `add` and `edit` must send every text field, even when empty: the server calls string methods on each one.
 - `add`, `edit` and `delete` need `pass`, a single shared edit password checked on the server.
-- Vercel limits request bodies to 4.5 MB, which caps the cover size.
+- Albums have no covers in the app. The `cover` column still exists: `add` writes `NULL`, `edit` leaves it alone, and `list` does not return it.
 
 ### Deployment
 

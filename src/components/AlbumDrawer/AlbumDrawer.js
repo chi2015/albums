@@ -2,63 +2,20 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import glamorous from "glamorous";
 import superagent from "superagent";
 import { colors, motion, radius, shadow, type } from "../../styles/tokens";
-import { serverUrlNew, imgUrl } from "../../config";
+import { serverUrlNew } from "../../config";
 import request from "../../request";
 import { pad2 } from "../../utils/months";
 import Button from "../common/Button";
 import IconButton from "../common/IconButton";
 import TextField from "../common/TextField";
-import { CloseIcon, TrashIcon, UploadIcon } from "../common/Icon";
+import { CloseIcon, TrashIcon } from "../common/Icon";
 import {
 	Backdrop, Panel, Header, HeaderTitle, HeaderSub, Body, Section, SectionTitle,
-	Footer, FooterRight, HiddenFile, Banner
+	Footer, FooterRight, Banner
 } from "../common/Drawer";
 import { MonthYearField } from "../DatePicker/DatePicker";
 
 const FieldLabel = glamorous.span({ ...type.label, color: colors.inkSoft, marginBottom: 4, display: 'block' });
-
-// Cover uploader -------------------------------------------------------------
-
-const CoverWrap = glamorous.div({
-	display: 'flex',
-	gap: 14,
-	alignItems: 'flex-start'
-});
-
-const CoverPreview = glamorous.div({
-	width: 132,
-	height: 132,
-	borderRadius: radius.md,
-	border: `1px dashed ${colors.border}`,
-	background: colors.paperDeep,
-	overflow: 'hidden',
-	display: 'flex',
-	alignItems: 'center',
-	justifyContent: 'center',
-	flexShrink: 0,
-	position: 'relative'
-});
-
-const CoverImg = glamorous.img({ width: '100%', height: '100%', objectFit: 'cover', display: 'block' });
-
-const CoverPlaceholder = glamorous.div({
-	...type.overline,
-	color: colors.inkSubtle,
-	textAlign: 'center'
-});
-
-const CoverActions = glamorous.div({
-	flex: '1 1 auto',
-	display: 'flex',
-	flexDirection: 'column',
-	gap: 8,
-	minWidth: 0
-});
-
-const CoverHint = glamorous.div({
-	...type.bodySm,
-	color: colors.inkMuted
-});
 
 // Confirm dialog -------------------------------------------------------------
 
@@ -130,25 +87,19 @@ const AlbumDrawer = ({
 
 	const [form, setForm] = useState(initialForm);
 	const [errors, setErrors] = useState({});
-	const [coverPreview, setCoverPreview] = useState(null);
-	const [coverFile, setCoverFile] = useState(null);
 	const [submitting, setSubmitting] = useState(false);
 	const [confirm, setConfirm] = useState(null); // 'discard' | 'delete' | null
 	const [submitError, setSubmitError] = useState('');
 
-	const fileInputRef = useRef(null);
 	const firstFieldRef = useRef(null);
 	const panelRef = useRef(null);
 
-	// Reset on each open: blank for add, prefilled for edit. Cover preview comes from
-	// the existing album.cover (if any) — file is only set when the user picks a new one.
+	// Reset on each open: blank for add, prefilled for edit.
 	useEffect(() => {
 		if (!open) return;
 		setForm(initialForm);
 		setErrors({});
 		setSubmitError('');
-		setCoverFile(null);
-		setCoverPreview(mode === 'edit' && album?.cover ? imgUrl + album.cover : null);
 		setConfirm(null);
 		// Auto-focus the first field after the slide-in starts so it doesn't fight the animation.
 		const t = setTimeout(() => { firstFieldRef.current && firstFieldRef.current.focus(); }, 220);
@@ -170,13 +121,12 @@ const AlbumDrawer = ({
 		document.addEventListener('keydown', onKey);
 		return () => document.removeEventListener('keydown', onKey);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [open, form, coverFile]);
+	}, [open, form]);
 
 	const isDirty = useCallback(() => {
-		if (coverFile) return true;
 		const keys = ['artist','title','year','month','itunes_link','copyright','pass'];
 		return keys.some(k => (form[k] || '') !== (initialForm[k] || ''));
-	}, [form, coverFile, initialForm]);
+	}, [form, initialForm]);
 
 	const setField = (k) => (e) => {
 		const v = e && e.target ? e.target.value : e;
@@ -216,7 +166,7 @@ const AlbumDrawer = ({
 		setSubmitError('');
 		setSubmitting(true);
 
-		// Multipart submit via superagent — preserves the existing cover-upload contract.
+		// The add/edit endpoint expects multipart form data.
 		const req = superagent.post(serverUrlNew);
 		req.field('action', mode);
 		if (mode === 'edit' && album?.id) req.field('id', album.id);
@@ -227,8 +177,6 @@ const AlbumDrawer = ({
 		req.field('itunes_link', form.itunes_link);
 		req.field('copyright', form.copyright);
 		req.field('pass', form.pass);
-		if (coverFile) req.attach('cover', coverFile);
-		else if (mode === 'edit' && album?.cover) req.field('cover', album.cover);
 
 		req.then(res => {
 			setSubmitting(false);
@@ -244,17 +192,6 @@ const AlbumDrawer = ({
 			setSubmitError('Network error. Please try again.');
 		});
 	};
-
-	const handleCoverPick = (e) => {
-		const f = e.target.files && e.target.files[0];
-		if (!f) return;
-		setCoverFile(f);
-		const reader = new FileReader();
-		reader.onload = (ev) => setCoverPreview(ev.target.result);
-		reader.readAsDataURL(f);
-	};
-
-	const browseCover = () => fileInputRef.current && fileInputRef.current.click();
 
 	const attemptClose = () => {
 		if (submitting) return;
@@ -370,36 +307,6 @@ const AlbumDrawer = ({
 					</Section>
 
 					<Section>
-						<SectionTitle>Cover art</SectionTitle>
-						<CoverWrap>
-							<CoverPreview onClick={browseCover} role="button" tabIndex={0}
-								onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); browseCover(); } }}
-							>
-								{coverPreview
-									? <CoverImg src={coverPreview} alt="" />
-									: <CoverPlaceholder>No cover<br/>set</CoverPlaceholder>}
-							</CoverPreview>
-							<CoverActions>
-								<Button kind="secondary" size="md" leadingIcon={<UploadIcon size={16} />} onClick={browseCover} type="button">
-									{coverPreview ? 'Replace cover' : 'Upload cover'}
-								</Button>
-								{coverPreview && (
-									<Button kind="ghost" size="sm" type="button" onClick={() => { setCoverPreview(null); setCoverFile(null); if (fileInputRef.current) fileInputRef.current.value = ''; }}>
-										Remove cover
-									</Button>
-								)}
-								<CoverHint>JPG, PNG, or GIF. Saved at the original aspect ratio.</CoverHint>
-								<HiddenFile
-									innerRef={fileInputRef}
-									type="file"
-									accept=".jpg,.jpeg,.png,.gif"
-									onChange={handleCoverPick}
-								/>
-							</CoverActions>
-						</CoverWrap>
-					</Section>
-
-					<Section>
 						<SectionTitle>Authorization</SectionTitle>
 						<TextField
 							name="pass"
@@ -445,7 +352,7 @@ const AlbumDrawer = ({
 							) : (
 								<>
 									<ConfirmTitle>Delete this album?</ConfirmTitle>
-									<ConfirmBody>This action cannot be undone. The album record and its cover will be removed.</ConfirmBody>
+									<ConfirmBody>This action cannot be undone. The album record will be removed.</ConfirmBody>
 									<ConfirmActions>
 										<Button kind="ghost" onClick={() => setConfirm(null)} type="button">Cancel</Button>
 										<Button kind="dangerSolid" onClick={performDelete} type="button">Delete</Button>

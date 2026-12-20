@@ -1,7 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import glamorous from "glamorous";
 import { colors, motion, radius, shadow, type, breakpoints } from "../../styles/tokens";
-import { imgUrl } from "../../config";
 import { monthShort, monthLong } from "../../utils/months";
 import { SearchIcon, ChevronUpIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon, ColumnsIcon } from "../common/Icon";
 import IconButton from "../common/IconButton";
@@ -154,18 +153,6 @@ const Td = glamorous.td(
 	})
 );
 
-const Cover = glamorous.div({
-	width: 40,
-	height: 40,
-	borderRadius: radius.sm,
-	overflow: 'hidden',
-	background: colors.paperDeep,
-	border: `1px solid ${colors.borderSoft}`,
-	flexShrink: 0
-});
-
-const CoverImg = glamorous.img({ width: '100%', height: '100%', objectFit: 'cover', display: 'block' });
-
 const ArtistText = glamorous.div({
 	...type.body,
 	fontWeight: 500,
@@ -310,7 +297,6 @@ const LinkCell = glamorous.a({
 // ----- Component ------------------------------------------------------------
 
 const COLUMN_DEFS = [
-	{ key: 'cover', label: '', sortable: false, hideable: false, width: 60 },
 	{ key: 'artist', label: 'Artist / Title', sortable: true, sortField: 'artist', hideable: false, width: 'auto' },
 	{ key: 'year', label: 'Year', sortable: true, sortField: 'year', hideable: true, width: 80, align: 'left' },
 	{ key: 'month', label: 'Month', sortable: true, sortField: 'month', hideable: true, width: 110, align: 'left' },
@@ -491,14 +477,6 @@ const AlbumsTable = ({ albums, openEditModal, selectedId, onSelect }) => {
 							>
 								{visibleCols.map(c => {
 									switch (c.key) {
-										case 'cover':
-											return (
-												<Td key="cover">
-													<Cover>
-														<CoverImg src={imgUrl + (album.cover || 'cd1.jpg')} alt="" loading="lazy" />
-													</Cover>
-												</Td>
-											);
 										case 'artist':
 											return (
 												<Td key="artist" style={{ overflow: 'visible', textOverflow: 'clip' }}>

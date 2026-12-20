@@ -40,15 +40,6 @@ const ItemMain = glamorous.div({ flex: '1 1 auto', minWidth: 0, overflowWrap: 'a
 const ItemMeta = glamorous.div({ color: colors.inkMuted });
 const ItemStatus = glamorous.span({ flexShrink: 0 });
 
-const CheckLabel = glamorous.label({
-	...type.bodySm,
-	display: 'flex',
-	alignItems: 'center',
-	gap: 8,
-	color: colors.inkSoft,
-	cursor: 'pointer'
-});
-
 const STATUS = {
 	ready: { label: 'Ready', color: colors.inkMuted },
 	importing: { label: 'Adding…', color: colors.accent },
@@ -83,7 +74,6 @@ const ImportDrawer = ({ open, onClose, onImported }) => {
 	const [fileError, setFileError] = useState('');
 	const [pass, setPass] = useState('');
 	const [passError, setPassError] = useState('');
-	const [allowMissingCover, setAllowMissingCover] = useState(false);
 	const [running, setRunning] = useState(false);
 	const [stopping, setStopping] = useState(false);
 
@@ -97,7 +87,6 @@ const ImportDrawer = ({ open, onClose, onImported }) => {
 		setFileError('');
 		setPass('');
 		setPassError('');
-		setAllowMissingCover(false);
 	}, [open]);
 
 	useEffect(() => {
@@ -134,15 +123,11 @@ const ImportDrawer = ({ open, onClose, onImported }) => {
 		// Includes albums added by an earlier attempt, so that a retry keeps them in view.
 		const added = rows.filter(r => r.status === 'done').map(r => r.album);
 		const addedBefore = added.length;
-		// One at a time: each request opens its own database and FTP connection on the server.
+		// One at a time: each request opens its own database connection on the server.
 		for (const row of rows.filter(isPending)) {
 			if (stopRef.current) break;
 			updateRow(row.line, { status: 'importing', message: '' });
-			const result = await importAlbum(row.album, {
-				pass,
-				allowMissingCover,
-				onStep: (message) => updateRow(row.line, { message })
-			});
+			const result = await importAlbum(row.album, pass);
 			if (result.status === 'wrongPassword') {
 				updateRow(row.line, { status: 'ready', message: '' });
 				setPassError(result.message);
@@ -191,7 +176,7 @@ const ImportDrawer = ({ open, onClose, onImported }) => {
 					<Section>
 						<SectionTitle>CSV file</SectionTitle>
 						<Hint>Columns, in this order: <Columns>{CSV_COLUMNS.join(', ')}</Columns></Hint>
-						<Hint>A header row is optional. Cover link, copyright and itunes_link can be empty.</Hint>
+						<Hint>A header row is optional. Copyright and itunes_link can be empty.</Hint>
 						<FileRow>
 							<Button
 								kind="secondary"
@@ -217,16 +202,7 @@ const ImportDrawer = ({ open, onClose, onImported }) => {
 					{rows.length > 0 && (
 						<>
 							<Section>
-								<SectionTitle>Options</SectionTitle>
-								<CheckLabel>
-									<input
-										type="checkbox"
-										checked={allowMissingCover}
-										onChange={e => setAllowMissingCover(e.target.checked)}
-										disabled={running}
-									/>
-									Add the album without a cover if its cover can't be downloaded or saved
-								</CheckLabel>
+								<SectionTitle>Authorization</SectionTitle>
 								<TextField
 									name="import_pass"
 									label="Edit password"
@@ -249,11 +225,8 @@ const ImportDrawer = ({ open, onClose, onImported }) => {
 												<div>{album.artist || '?'} — {album.title || '?'}</div>
 												<ItemMeta>
 													{monthShort(album.month) || album.month || '?'} {album.year || '?'}
-													{!album.coverUrl && ', no cover link'}
 												</ItemMeta>
-												{message && (
-													<div style={{ color: status === 'done' || status === 'importing' ? colors.inkMuted : colors.danger }}>{message}</div>
-												)}
+												{message && <div style={{ color: colors.danger }}>{message}</div>}
 											</ItemMain>
 											<ItemStatus style={{ color: STATUS[status].color }}>{STATUS[status].label}</ItemStatus>
 										</Item>

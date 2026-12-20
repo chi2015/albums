@@ -1,7 +1,7 @@
 import { MONTHS, pad2 } from "./months";
 
-// Column order is fixed: artist, title, year, month, cover link, copyright, itunes_link.
-export const CSV_COLUMNS = ['artist', 'title', 'year', 'month', 'cover link', 'copyright', 'itunes_link'];
+// Column order is fixed: artist, title, year, month, copyright, itunes_link.
+export const CSV_COLUMNS = ['artist', 'title', 'year', 'month', 'copyright', 'itunes_link'];
 
 // Excel exports with ";" in locales where "," is the decimal separator.
 const DELIMITERS = [',', ';', '\t'];
@@ -59,7 +59,7 @@ const parseMonth = (value) => {
 };
 
 const toRow = ({ line, cells }) => {
-	const [artist = '', title = '', year = '', month = '', coverUrl = '', copyright = '', itunesLink = ''] = cells;
+	const [artist = '', title = '', year = '', month = '', copyright = '', itunesLink = ''] = cells;
 	const parsedMonth = parseMonth(month);
 	const problems = [];
 	if (cells.slice(CSV_COLUMNS.length).some(Boolean)) {
@@ -69,17 +69,25 @@ const toRow = ({ line, cells }) => {
 		if (!title) problems.push('Title is missing');
 		if (!/^\d{4}$/.test(year)) problems.push('Year must be 4 digits');
 		if (!parsedMonth) problems.push('Month must be 1–12 or a month name');
-		if (coverUrl && !/^https?:\/\//i.test(coverUrl)) problems.push('Cover link must start with http(s)://');
+		// Most likely a file in the old format, where the cover link came before the copyright.
+		if (/^https?:\/\//i.test(copyright)) problems.push('Copyright is a link: remove the cover link column from the file');
 		if (itunesLink && !/^https?:\/\//i.test(itunesLink)) problems.push('iTunes link must start with http(s)://');
 	}
 	return {
 		line,
-		album: { artist, title, year, month: parsedMonth || month, coverUrl, copyright, itunesLink },
+		album: { artist, title, year, month: parsedMonth || month, copyright, itunesLink },
 		error: problems.join('. ')
 	};
 };
 
 const isHeader = ({ cells }) => /^artist$/i.test(cells[0]) && !/\d/.test(cells[2] || '');
+
+// Files in the old format have a cover link column, which is no longer used. Without a header
+// it can't be recognised, and toRow reports it instead.
+const dropCoverColumn = (header, records) => {
+	const index = header.cells.findIndex(c => /^(album[ _]?)?cover\b|cover$/i.test(c));
+	return index < 0 ? records : records.map(r => ({ ...r, cells: r.cells.filter((c, i) => i !== index) }));
+};
 
 // Returns { rows, error }. `error` is a problem with the file as a whole; problems with
 // individual rows are reported in each row's own `error`.
@@ -94,7 +102,7 @@ export const parseAlbumsCsv = (text) => {
 		});
 
 	if (unclosedQuote) return { rows: [], error: 'The file has an opening double quote that is never closed.' };
-	const data = records.length && isHeader(records[0]) ? records.slice(1) : records;
+	const data = records.length && isHeader(records[0]) ? dropCoverColumn(records[0], records.slice(1)) : records;
 	if (!data.length) return { rows: [], error: 'The file has no albums in it.' };
 	return { rows: data.map(toRow), error: '' };
 };
