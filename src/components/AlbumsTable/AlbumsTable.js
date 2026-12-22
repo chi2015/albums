@@ -4,6 +4,8 @@ import { colors, motion, radius, shadow, type, breakpoints } from "../../styles/
 import { monthShort, monthLong } from "../../utils/months";
 import { SearchIcon, ChevronUpIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon, ColumnsIcon } from "../common/Icon";
 import IconButton from "../common/IconButton";
+import Tooltip from "../common/Tooltip";
+import { formatCopyright } from "../../utils/copyright";
 
 // ----- Layout ---------------------------------------------------------------
 
@@ -273,7 +275,7 @@ const ColumnsItem = glamorous.label({
 
 // External link cell --------------------------------------------------------
 
-const LinkCell = glamorous.a({
+const linkCellStyle = {
 	display: 'inline-flex',
 	alignItems: 'center',
 	gap: 4,
@@ -292,7 +294,12 @@ const LinkCell = glamorous.a({
 	':focus': { outline: 'none' },
 	':focus-visible': { boxShadow: shadow.focus },
 	':hover': { background: colors.accentSoft, color: colors.accentHover, borderColor: colors.accent, textDecoration: 'none' }
-});
+};
+
+const LinkCell = glamorous.a(linkCellStyle);
+
+// Same look as the iTunes link; opens the copyright tooltip.
+const ViewButton = glamorous.button({ ...linkCellStyle, font: 'inherit', lineHeight: 'inherit', cursor: 'pointer' });
 
 // ----- Component ------------------------------------------------------------
 
@@ -302,7 +309,7 @@ const COLUMN_DEFS = [
 	{ key: 'artist', label: 'Artist / Title', sortable: true, sortField: 'artist', hideable: false, width: 'auto' },
 	{ key: 'year', label: 'Year', sortable: true, sortField: 'year', hideable: true, width: 80, align: 'left' },
 	{ key: 'month', label: 'Month', sortable: true, sortField: 'month', hideable: true, width: 110, align: 'left' },
-	{ key: 'copyright', label: 'Copyright', sortable: true, sortField: 'copyright', hideable: true, width: 300 }
+	{ key: 'copyright', label: 'Copyright', sortable: true, sortField: 'copyright', hideable: true, width: 110 }
 ];
 
 const SORT_DEFAULT = { field: 'year', dir: 'desc' };
@@ -336,7 +343,7 @@ const AlbumsTable = ({ albums, openEditModal, selectedId, onSelect }) => {
 		const q = query.trim().toLowerCase();
 		if (!q) return albums;
 		return albums.filter(a => {
-			const blob = `${a.artist || ''}|${a.title || ''}|${a.copyright || ''}|${a.year || ''}|${monthLong(a.month)}`.toLowerCase();
+			const blob = `${a.artist || ''}|${a.title || ''}|${a.copyright || ''}|${formatCopyright(a.copyright)}|${a.year || ''}|${monthLong(a.month)}`.toLowerCase();
 			return blob.indexOf(q) !== -1;
 		});
 	}, [albums, query]);
@@ -493,8 +500,19 @@ const AlbumsTable = ({ albums, openEditModal, selectedId, onSelect }) => {
 											return <Td key="year" mono>{album.year || ''}</Td>;
 										case 'month':
 											return <Td key="month">{monthShort(album.month) || ''}</Td>;
-										case 'copyright':
-											return <Td key="copyright" muted>{album.copyright || ''}</Td>;
+										case 'copyright': {
+											// The full text would make the column too wide: show it in a tooltip.
+											const copyright = formatCopyright(album.copyright).trim();
+											return (
+												<Td key="copyright" style={{ overflow: 'visible', textOverflow: 'clip' }}>
+													{copyright ? (
+														<Tooltip text={copyright}>
+															<ViewButton type="button" aria-label="View copyright">View</ViewButton>
+														</Tooltip>
+													) : null}
+												</Td>
+											);
+										}
 										case 'itunes':
 											// Force overflow:visible + textOverflow:clip on this specific cell so the
 											// "Open" link can never be truncated with an ellipsis next to the icon.

@@ -1,6 +1,6 @@
 {
-  "name": "albums-2.1",
-  "version": "0.1.0",
+  "name": "albums",
+  "version": "2.2.0",
   "private": true,
   "dependencies": {
     "react": "^16.11.0",
