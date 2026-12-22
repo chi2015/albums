@@ -296,12 +296,13 @@ const LinkCell = glamorous.a({
 
 // ----- Component ------------------------------------------------------------
 
+// Display order only: the CSV import keeps its own column order (see utils/albumsCsv.js).
 const COLUMN_DEFS = [
+	{ key: 'itunes', label: 'iTunes', sortable: false, hideable: true, width: 110, align: 'left' },
 	{ key: 'artist', label: 'Artist / Title', sortable: true, sortField: 'artist', hideable: false, width: 'auto' },
 	{ key: 'year', label: 'Year', sortable: true, sortField: 'year', hideable: true, width: 80, align: 'left' },
 	{ key: 'month', label: 'Month', sortable: true, sortField: 'month', hideable: true, width: 110, align: 'left' },
-	{ key: 'copyright', label: 'Copyright', sortable: true, sortField: 'copyright', hideable: true, width: 300 },
-	{ key: 'itunes', label: 'iTunes', sortable: false, hideable: true, width: 110, align: 'left' }
+	{ key: 'copyright', label: 'Copyright', sortable: true, sortField: 'copyright', hideable: true, width: 300 }
 ];
 
 const SORT_DEFAULT = { field: 'year', dir: 'desc' };
