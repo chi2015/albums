@@ -33,6 +33,12 @@ const Subtitle = glamorous.div({
 	color: colors.inkMuted
 });
 
+const Version = glamorous.span({
+	marginLeft: 8,
+	color: colors.inkMuted,
+	opacity: 0.7
+});
+
 const Actions = glamorous.div({
 	display: 'flex',
 	gap: 8,
@@ -44,7 +50,10 @@ const Header = ({ year, month, changeDate, onAdd, onImport }) => (
 	<Bar>
 		<TitleBlock>
 			<Title>Albums Calendar Catalog</Title>
-			<Subtitle>Browse, filter, and curate your monthly album picks.</Subtitle>
+			<Subtitle>
+				Browse, filter, and curate your monthly album picks.
+				{process.env.REACT_APP_VERSION && <Version>v{process.env.REACT_APP_VERSION}</Version>}
+			</Subtitle>
 		</TitleBlock>
 		<Actions>
 			<MonthYearField

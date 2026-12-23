@@ -62,3 +62,19 @@ The production build is committed to the `albums/` folder of `chi-versel` and se
 - **Default year is last year**, not current: `Layout.js` initializes `year` to `d.getFullYear() - 1`. Don't "fix" this without checking — it's intentional for browsing the previous year's catalog by default.
 - **`year` and `month` are strings.** `month` is 2 characters (`"01"`–`"12"`); `"00"` means all months and year `"0"` means all years, in the list filter only. Normalize months with `pad2` from [src/utils/months.js](src/utils/months.js).
 - `MonthYearField` in [DatePicker.js](src/components/DatePicker/DatePicker.js) offers the "all" choices unless `allowAllMonths`, `allowAllYears` and `allowAllTime` are `false`. The album form turns them off because an album needs a specific date.
+
+## Versioning
+
+Every change that reaches users bumps the app version (`MAJOR.MINOR.PATCH`). Pick the level by the size of the change:
+
+- **Patch** — third number, e.g. `1.4.2` → `1.4.3`. Small changes: bug fixes, text or style tweaks, small UI adjustments, refactors, dependency updates.
+- **Minor** — second number, patch resets: `1.4.2` → `1.5.0`. Bigger changes: a new feature, screen, mode or option, or a noticeable change in behaviour.
+- **Major** — first number, the others reset: `1.4.2` → `2.0.0`. Only for huge changes: a rewrite, a complete redesign, or a change that breaks saved data or file formats. Ask the user before a major bump.
+
+Rules:
+
+- Bump with `npm version patch|minor|major --no-git-tag-version`. It updates `package.json` and `package-lock.json` (both the top-level `version` and `packages[""].version`) together. Don't edit the numbers by hand, and don't let the two files disagree.
+- Bump once per task, at the end, at the highest level the task reached. If this task already bumped the version, don't bump again for follow-up fixes in the same task.
+- No bump for changes that don't touch the built app: `CLAUDE.md`, `README.md`, comments, tooling-only config.
+- The version is shown in the header subtitle (`vX.Y.Z`, in `src/components/Layout/Header.js`). It comes from `process.env.REACT_APP_VERSION`, which `.env` sets to `$npm_package_version`, so it is only filled in when the app runs through `npm start` / `npm run build`. Never hard-code the number anywhere else.
+- Mention the new version in the commit message and in the summary to the user.
